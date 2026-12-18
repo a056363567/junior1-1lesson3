@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>嘉科國一數學題庫管理系統</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5fb;color:#26334a;
+font-family:"Microsoft JhengHei",sans-serif;line-height:1.7}
+header{background:linear-gradient(120deg,#3459a5,#7195df);
+color:white;text-align:center;padding:25px 12px}
+header h1{margin:0;font-size:27px}
+header p{margin:5px}
+nav{display:flex;justify-content:center;gap:8px;
+background:white;padding:12px;flex-wrap:wrap}
+button{cursor:pointer;font-family:inherit}
+nav button,.btn{border:0;border-radius:8px;padding:10px 17px;
+background:#e5ebf6;color:#3459a5;font-weight:bold}
+nav button.active,.primary{background:#3459a5;color:white}
+.btn{margin:4px}
+.danger{background:#ffe7e7;color:#a33}
+.green{background:#dcf5e8;color:#176a43}
+.container{max-width:1050px;margin:22px auto;padding:0 14px}
+.panel{display:none;background:white;padding:22px;
+border-radius:14px;box-shadow:0 3px 12px #0001}
+.panel.active{display:block}
+h2{color:#3459a5;margin-top:0}
+h3{color:#45669f}
+input,select,textarea{
+width:100%;padding:11px;border:1px solid #ccd5e4;
+border-radius:8px;font-size:15px;margin:5px 0 12px;
+font-family:inherit
+}
+textarea{min-height:75px;resize:vertical}
+label{font-weight:bold;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:#f0f4fb;padding:15px;border-radius:10px}
+.card strong{font-size:24px;color:#3459a5}
+.question{border:1px solid #e0e5ed;border-radius:10px;
+padding:15px;margin:12px 0}
+.option{display:block;width:100%;text-align:left;
+padding:11px;margin:7px 0;border:1px solid #dce3ed;
+border-radius:8px;background:white;font-size:15px}
+.option:hover{background:#edf3ff}
+.option:disabled{cursor:default}
+.feedback{padding:12px;border-radius:8px;margin-top:10px}
+.correct{background:#e0f7eb;color:#176a43}
+.wrong{background:#fff0e9;color:#a34428}
+.small{font-size:13px;color:#78869a}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px;border-bottom:1px solid #e5eaf1;text-align:left}
+th{background:#edf2fa}
+.badge{display:inline-block;padding:2px 8px;
+border-radius:20px;background:#e6edfa;color:#3459a5;font-size:12px}
+.hidden{display:none!important}
+.notice{background:#fff5dc;padding:12px;border-radius:8px;
+margin:12px 0;font-size:14px}
+footer{text-align:center;color:#8995a7;padding:25px}
+@media(max-width:650px){
+ .grid,.cards{grid-template-columns:1fr}
+ .panel{padding:15px}
+ header h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📚嘉科國一數學計算訓練營</h1>
+<p>未知數代換・四則運算・去括號・分數運算</p>
+</header>
+
+<nav>
+<button class="active" onclick="page('student',this)">🎓 學生練習區</button>
+<button onclick="page('admin',this)">🧑‍🏫 教師管理區</button>
+</nav>
+
+<div class="container">
+
+<!-- 學生區 -->
+<section id="student" class="panel active">
+<h2>🎓 學生練習區</h2>
+<p>選擇你想練習的單元，開始挑戰吧！</p>
+
+<div class="grid">
+<div>
+<label>選擇單元</label>
+<select id="unitFilter">
+<option value="all">全部單元</option>
+<option value="代換">第一關：未知數代換</option>
+<option value="四則">第二關：四則運算</option>
+<option value="括號">第三關：去括號與分配律</option>
+<option value="分數">第四關：分數運算</option>
+<option value="綜合">第五關：綜合挑戰</option>
+</select>
+</div>
+<div>
+<label>選擇難度</label>
+<select id="levelFilter">
+<option value="all">全部難度</option>
+<option value="基礎">基礎</option>
+<option value="普通">普通</option>
+<option value="進階">進階</option>
+</select>
+</div>
+</div>
+
+<div class="row">
+<button class="btn primary" onclick="startQuiz()">🎲 隨機抽題練習</button>
+<button class="btn" onclick="startQuiz(true)">📖 練習全部符合題目</button>
+<button class="btn green" onclick="retryWrong()">🔄 重做錯題</button>
+</div>
+
+<div id="quizInfo" class="notice">
+目前題庫共 <b id="totalCount">0</b> 題。
+選好單元與難度後即可開始練習。
+</div>
+
+<div id="quiz"></div>
+</section>
+
+<!-- 教師區 -->
+<section id="admin" class="panel">
+<h2>🧑‍🏫 教師題庫管理區</h2>
+
+<div class="notice">
+此為本機管理模式。題目會儲存在目前瀏覽器中。
+建議定期匯出 CSV 備份，避免清除瀏覽器資料後遺失。
+</div>
+
+<div class="cards">
+<div class="card">題庫總數<br><strong id="statTotal">0</strong> 題</div>
+<div class="card">基礎題<br><strong id="statBasic">0</strong> 題</div>
+<div class="card">進階題<br><strong id="statAdvanced">0</strong> 題</div>
+</div>
+
+<hr>
+
+<h3 id="formTitle">➕ 新增題目</h3>
+<input type="hidden" id="editId">
+
+<label>題目所屬單元</label>
+<select id="qUnit">
+<option value="代換">第一關：未知數代換</option>
+<option value="四則">第二關：四則運算</option>
+<option value="括號">第三關：去括號與分配律</option>
+<option value="分數">第四關：分數運算</option>
+<option value="綜合">第五關：綜合挑戰</option>
+</select>
+
+<label>題目難度</label>
+<select id="qLevel">
+<option value="基礎">基礎</option>
+<option value="普通">普通</option>
+<option value="進階">進階</option>
+</select>
+
+<label>題目內容</label>
+<textarea id="qText" placeholder="例如：已知 x = 3，求 2x + 5 的值。"></textarea>
+
+<div class="grid">
+<div>
+<label>選項 A</label>
+<input id="a0" placeholder="第一個選項">
+</div>
+<div>
+<label>選項 B</label>
+<input id="a1" placeholder="第二個選項">
+</div>
+<div>
+<label>選項 C</label>
+<input id="a2" placeholder="第三個選項">
+</div>
+<div>
+<label>選項 D</label>
+<input id="a3" placeholder="第四個選項">
+</div>
+</div>
+
+<label>正確答案</label>
+<select id="qAnswer">
+<option value="0">A</option>
+<option value="1">B</option>
+<option value="2">C</option>
+<option value="3">D</option>
+</select>
+
+<label>解題說明</label>
+<textarea id="qExplain" placeholder="請輸入計算過程，讓學生答錯時可以理解。"></textarea>
+
+<div class="row">
+<button class="btn primary" onclick="saveQuestion()">💾 儲存題目</button>
+<button class="btn" onclick="clearForm()">清空欄位</button>
+</div>
+
+<hr>
+
+<h3>📂 題庫匯入與匯出</h3>
+<p class="small">使用 CSV 格式，可用 Excel 編輯。匯入時會新增題目，不會覆蓋原有題庫。</p>
+
+<button class="btn green" onclick="exportCSV()">⬇ 匯出 CSV 題庫</button>
+<button class="btn" onclick="document.getElementById('csvFile').click()">⬆ 匯入 CSV 題庫</button>
+<input type="file" id="csvFile" accept=".csv,text/csv" class="hidden" onchange="importCSV(event)">
+<button class="btn" onclick="downloadTemplate()">下載空白題庫範本</button>
+
+<hr>
+
+<h3>📊 單元題庫統計</h3>
+<div id="unitStats"></div>
+
+<hr>
+
+<div class="row">
+<h3 style="flex:2">📝 題目清單</h3>
+<input id="search" placeholder="搜尋題目..." oninput="renderAdmin()">
+</div>
+
+<div class="row">
+<select id="adminUnit" onchange="renderAdmin()">
+<option value="all">全部單元</option>
+<option value="代換">未知數代換</option>
+<option value="四則">四則運算</option>
+<option value="括號">去括號</option>
+<option value="分數">分數運算</option>
+<option value="綜合">綜合挑戰</option>
+</select>
+<select id="adminLevel" onchange="renderAdmin()">
+<option value="all">全部難度</option>
+<option value="基礎">基礎</option>
+<option value="普通">普通</option>
+<option value="進階">進階</option>
+</select>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>題目</th><th>單元</th><th>難度</th><th>操作</th></tr>
+</thead>
+<tbody id="questionList"></tbody>
+</table>
+</div>
+
+<hr>
+<h3>⚠️ 題庫備份管理</h3>
+<button class="btn danger" onclick="resetQuestions()">恢復原始示範題庫</button>
+<button class="btn danger" onclick="deleteAll()">清空全部題庫</button>
+</section>
+</div>
+
+<footer>嘉科國一數學計算訓練營 ｜ 教師自主管理題庫</footer>
+
+<script>
+const KEY="math_camp_question_bank_v2";
+
+const defaults=[
+["代換","基礎","已知 x = 4，求 x + 6 的值。",["8","10","12","24"],1,"將 x 換成 4，因此 4 + 6 = 10。"],
+["代換","基礎","已知 x = 3，求 2x 的值。",["5","6","9","23"],1,"2x 就是 2 × x，因此 2 × 3 = 6。"],
+["代換","普通","已知 x = -2，求 3x + 5 的值。",["-1","-6","1","11"],0,"代換：3 × (-2) + 5 = -6 + 5 = -1。"],
+["代換","進階","已知 x = -3，求 2(x + 4) - 5 的值。",["-5","-3","-1","3"],2,"2 × (-3 + 4) - 5 = 2 - 5 = -3。"],
+["四則","基礎","8 + 3 × 2 = ？",["22","14","16","11"],1,"先乘法：3 × 2 = 6，再計算 8 + 6 = 14。"],
+["四則","基礎","(-4) + 7 = ？",["-11","-3","3","11"],2,"7 - 4 = 3。"],
+["四則","普通","(-3) × (-5) = ？",["-15","-8","8","15"],3,"同號相乘得正，答案為 15。"],
+["四則","普通","18 ÷ (-3) + 2 = ？",["-8","-4","4","8"],1,"先算除法：-6，再加 2，得到 -4。"],
+["括號","基礎","2(x + 3) = ？",["2x + 3","2x + 6","x + 6","2x + 5"],1,"2 分別乘以 x 和 3，得到 2x + 6。"],
+["括號","基礎","3(x - 2) = ？",["3x - 2","3x + 6","3x - 6","x - 6"],2,"3 × x - 3 × 2 = 3x - 6。"],
+["括號","普通","-(x + 5) = ？",["-x + 5","x - 5","-x - 5","x + 5"],2,"括號前面是 -1，兩項都要乘以 -1。"],
+["括號","進階","-2(3x - 4) = ？",["-6x - 8","6x - 8","-6x + 8","-5x + 2"],2,"-2 × 3x = -6x；-2 × (-4) = +8。"],
+["分數","基礎","1/2 + 1/2 = ？",["1/4","1/2","1","2"],2,"(1+1)/2 = 1。"],
+["分數","基礎","1/2 + 1/3 = ？",["2/5","5/6","1/6","3/5"],1,"通分：3/6 + 2/6 = 5/6。"],
+["分數","普通","2/3 × 3/4 = ？",["1/2","5/7","2/7","3/4"],0,"6/12 約分後等於 1/2。"],
+["分數","普通","1/2 ÷ 1/4 = ？",["1/8","1/2","2","4"],2,"1/2 × 4/1 = 2。"],
+["綜合","基礎","已知 x = 2，求 3(x + 1) 的值。",["6","9","12","15"],1,"3 × (2 + 1) = 9。"],
+["綜合","普通","2x + 3x = ？",["5x","6x","5x²","x"],0,"同類項合併：2x + 3x = 5x。"],
+["綜合","普通","-2(x - 3) = ？",["-2x - 6","-2x + 6","2x - 6","2x + 6"],1,"-2 × x = -2x；-2 × (-3) = +6。"],
+["綜合","進階","1/2 + 1/4 × 2 = ？",["1","3/4","1/2","3/2"],0,"先乘法：1/4 × 2 = 1/2，再加 1/2 得 1。"],
+["綜合","進階","已知 x = -2，求 2(x + 3) - 1 的值。",["-1","0","1","3"],2,"2 × (-2 + 3) - 1 = 1。"]
+];
+
+function uid(){return "q"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+function makeDefaults(){
+ return defaults.map(d=>({
+ id:uid(),unit:d[0],level:d[1],q:d[2],
+ a:[...d[3]],c:d[4],e:d[5]
+ }));
+}
+
+function load(){
+ try{
+  const saved=localStorage.getItem(KEY);
+  return saved?JSON.parse(saved):makeDefaults();
+ }catch(e){return makeDefaults()}
+}
+
+let bank=load();
+let quizQuestions=[];
+let current=0;
+let score=0;
+let wrong=[];
+let quizActive=false;
+
+function persist(){
+ localStorage.setItem(KEY,JSON.stringify(bank));
+ updateStats();
+ renderAdmin();
+ document.getElementById("totalCount").textContent=bank.length;
+}
+
+function page(id,btn){
+ document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+ btn.classList.add("active");
+ if(id==="admin")renderAdmin();
+}
+
+function saveQuestion(){
+ const id=document.getElementById("editId").value;
+ const q=document.getElementById("qText").value.trim();
+ const a=[0,1,2,3].map(i=>document.getElementById("a"+i).value.trim());
+ const e=document.getElementById("qExplain").value.trim();
+ if(!q||a.some(x=>!x)||!e){
+  alert("請完整填寫題目、四個選項及解題說明！");
+  return;
+ }
+ const item={
+  id:id||uid(),
+  unit:document.getElementById("qUnit").value,
+  level:document.getElementById("qLevel").value,
+  q,a,c:Number(document.getElementById("qAnswer").value),e
+ };
+ if(id){
+  const i=bank.findIndex(x=>x.id===id);
+  if(i>=0)bank[i]=item;
+ }else bank.push(item);
+ persist();
+ clearForm();
+ alert(id?"題目修改完成！":"新增題目成功！");
+}
+
+function clearForm(){
+ ["editId","qText","a0","a1","a2","a3","qExplain"].forEach(id=>{
+  document.getElementById(id).value="";
+ });
+ document.getElementById("qUnit").value="代換";
+ document.getElementById("qLevel").value="基礎";
+ document.getElementById("qAnswer").value="0";
+ document.getElementById("formTitle").textContent="➕ 新增題目";
+}
+
+function editQuestion(id){
+ const q=bank.find(x=>x.id===id);
+ if(!q)return;
+ document.getElementById("editId").value=q.id;
+ document.getElementById("qUnit").value=q.unit;
+ document.getElementById("qLevel").value=q.level;
+ document.getElementById("qText").value=q.q;
+ q.a.forEach((x,i)=>document.getElementById("a"+i).value=x);
+ document.getElementById("qAnswer").value=q.c;
+ document.getElementById("qExplain").value=q.e;
+ document.getElementById("formTitle").textContent="✏️ 修改題目";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteQuestion(id){
+ if(!confirm("確定要刪除這道題目嗎？"))return;
+ bank=bank.filter(x=>x.id!==id);
+ persist();
+}
+
+function renderAdmin(){
+ const search=(document.getElementById("search")?.value||"").toLowerCase();
+ const unit=document.getElementById("adminUnit")?.value||"all";
+ const level=document.getElementById("adminLevel")?.value||"all";
+ const filtered=bank.filter(q=>
+  q.q.toLowerCase().includes(search)&&
+  (unit==="all"||q.unit===unit)&&
+  (level==="all"||q.level===level)
+ );
+ document.getElementById("questionList").innerHTML=filtered.map(q=>`
+ <tr>
+ <td>${esc(q.q)}</td>
+ <td>${q.unit}</td>
+ <td><span class="badge">${q.level}</span></td>
+ <td>
+ <button class="btn" onclick="editQuestion('${q.id}')">修改</button>
+ <button class="btn danger" onclick="deleteQuestion('${q.id}')">刪除</button>
+ </td></tr>`).join("")||'<tr><td colspan="4">沒有符合的題目</td></tr>';
+}
+
+function updateStats(){
+ document.getElementById("statTotal").textContent=bank.length;
+ document.getElementById("statBasic").textContent=bank.filter(q=>q.level==="基礎").length;
+ document.getElementById("statAdvanced").textContent=bank.filter(q=>q.level==="進階").length;
+ document.getElementById("totalCount").textContent=bank.length;
+ const units=["代換","四則","括號","分數","綜合"];
+ document.getElementById("unitStats").innerHTML=units.map(u=>
+ `<p>${u}：<b>${bank.filter(q=>q.unit===u).length}</b> 題</p>`
+ ).join("");
+}
+
+function startQuiz(all=false){
+ const u=document.getElementById("unitFilter").value;
+ const l=document.getElementById("levelFilter").value;
+ let pool=bank.filter(q=>(u==="all"||q.unit===u)&&(l==="all"||q.level===l));
+ if(!pool.length){alert("目前沒有符合條件的題目，請先到教師區新增題目。");return}
+ pool.sort(()=>Math.random()-.5);
+ quizQuestions=all?pool:pool.slice(0,Math.min(10,pool.length));
+ current=0;score=0;wrong=[];quizActive=true;
+ showQuestion();
+}
+
+function retryWrong(){
+ if(!wrong.length){alert("目前沒有錯題，先完成一次練習吧！");return}
+ quizQuestions=[...wrong];
+ current=0;score=0;wrong=[];quizActive=true;
+ showQuestion();
+}
+
+function showQuestion(){
+ const el=document.getElementById("quiz");
+ if(current>=quizQuestions.length){
+  el.innerHTML=`
+  <div class="card">
+  <h2>🎉 練習完成！</h2>
+  <p class="score">答對 ${score} / ${quizQuestions.length} 題</p>
+  <p>正確率：${Math.round(score/quizQuestions.length*100)}%</p>
+  <button class="btn primary" onclick="startQuiz()">再挑戰一次</button>
+  <button class="btn green" onclick="retryWrong()">重新練習錯題 (${wrong.length})</button>
+  </div>`;
+  return;
+ }
+ const q=quizQuestions[current];
+ el.innerHTML=`
+ <div class="question">
+ <span class="badge">${q.unit}</span>
+ <span class="badge">${q.level}</span>
+ <p>第 ${current+1} / ${quizQuestions.length} 題</p>
+ <h3>${esc(q.q)}</h3>
+ <div id="options">
+ ${q.a.map((a,i)=>`<button class="option" onclick="answer(${i})">${"ABCD"[i]}. ${esc(a)}</button>`).join("")}
+ </div>
+ <div id="feedback"></div>
+ </div>`;
+}
+
+function answer(i){
+ const q=quizQuestions[current];
+ const buttons=document.querySelectorAll("#options button");
+ buttons.forEach(b=>b.disabled=true);
+ const ok=i===q.c;
+ if(ok)score++;
+ else wrong.push(q);
+ const fb=document.getElementById("feedback");
+ fb.className="feedback "+(ok?"correct":"wrong");
+ fb.innerHTML=(ok?"✓ 答對了！":"✗ 再看一次解題說明。")+
+ "<br>正確答案："+ "ABCD"[q.c]+". "+esc(q.a[q.c])+
+ "<br><b>解題過程：</b>"+esc(q.e);
+ const next=document.createElement("button");
+ next.className="btn primary";
+ next.textContent=current===quizQuestions.length-1?"查看成績":"下一題";
+ next.onclick=()=>{current++;showQuestion()};
+ fb.appendChild(document.createElement("br"));
+ fb.appendChild(next);
+}
+
+function esc(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+// CSV匯出
+function csvCell(s){
+ return '"'+String(s??"").replace(/"/g,'""')+'"';
+}
+function exportCSV(){
+ const rows=[["單元","難度","題目","A","B","C","D","正確答案","解析"]];
+ bank.forEach(q=>rows.push([
+ q.unit,q.level,q.q,...q.a,"ABCD"[q.c],q.e
+ ]));
+ const csv="\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ downloadBlob(blob,"數學題庫.csv");
+}
+
+function downloadBlob(blob,name){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+
+// CSV匯入，支援 Excel 匯出的引號及換行
+function parseCSV(text){
+ const rows=[];let row=[],cell="",quoted=false;
+ text=text.replace(/^\uFEFF/,"");
+ for(let i=0;i<text.length;i++){
+  const c=text[i],n=text[i+1];
+  if(quoted){
+   if(c=='"'&&n=='"'){cell+='"';i++}
+   else if(c=='"')quoted=false;
+   else cell+=c;
+  }else{
+   if(c=='"')quoted=true;
+   else if(c==','){row.push(cell);cell=""}
+   else if(c=='\n'||c=='\r'){
+    if(c=='\r'&&n=='\n')i++;
+    row.push(cell);rows.push(row);row=[];cell="";
+   }else cell+=c;
+  }
+ }
+ row.push(cell);
+ if(row.some(x=>x!==""))rows.push(row);
+ return rows;
+}
+
+function importCSV(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const rows=parseCSV(reader.result);
+   let count=0,errors=0;
+   rows.slice(1).forEach(r=>{
+    if(r.length<9){errors++;return}
+    const unit=r[0].trim(),level=r[1].trim();
+    const c="ABCD".indexOf(r[7].trim().toUpperCase());
+    if(!["代換","四則","括號","分數","綜合"].includes(unit)||
+       !["基礎","普通","進階"].includes(level)||
+       c<0||!r[2].trim()||
+       !r[3].trim()||!r[4].trim()||!r[5].trim()||!r[6].trim()||!r[8].trim()){
+      errors++;return;
+    }
+    bank.push({
+     id:uid(),unit,level,q:r[2],
+     a:r.slice(3,7),c,e:r[8]
+    });
+    count++;
+   });
+   persist();
+   alert(`匯入完成！成功 ${count} 題，略過 ${errors} 筆資料。`);
+  }catch(e){alert("檔案格式讀取失敗，請檢查 CSV 格式。")}
+  event.target.value="";
+ };
+ reader.readAsText(file,"UTF-8");
+}
+
+function downloadTemplate(){
+ const rows=[
+ ["單元","難度","題目","A","B","C","D","正確答案","解析"],
+ ["代換","基礎","已知 x = 2，求 x + 3。","4","5","6","7","B","將 x 代換成 2，2 + 3 = 5。"]
+ ];
+ const csv="\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n");
+ downloadBlob(new Blob([csv],{type:"text/csv;charset=utf-8"}),"題庫範本.csv");
+}
+
+function resetQuestions(){
+ if(!confirm("確定恢復原始示範題庫？目前題庫將被取代。請先匯出備份。"))return;
+ bank=makeDefaults();persist();clearForm();
+ alert("已恢復示範題庫！");
+}
+function deleteAll(){
+ if(!confirm("確定清空全部題目？此操作無法復原，請先備份！"))return;
+ bank=[];persist();clearForm();
+ alert("題庫已清空。");
+}
+
+updateStats();
+renderAdmin();
+</script>
+</body>
+</html>
